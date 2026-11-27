@@ -1,0 +1,1908 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MPI Fisika XI: Getaran Harmonis - 3D Toy Lab</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka (3D Pixar Cartoon Header) & Nunito (Body ramah baca) -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Three.js untuk visualisasi 3D Pixar-style -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Tone.js untuk efek suara interaktif pada gim & kuis -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- MathJax untuk rendering rumus Fisika -->
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] },
+            svg: { fontCache: 'global' }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        /* Estetika 3D Pixar Claymorphism & Toy-Lab */
+        :root {
+            --pixar-sky: #e0f2fe;
+            --pixar-cream: #fefce8;
+            --pixar-blue: #3b82f6;
+            --pixar-orange: #f97316;
+            --pixar-green: #10b981;
+            --pixar-purple: #8b5cf6;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: radial-gradient(circle at top left, #e0f2fe 0%, #f0fdf4 45%, #fef3c7 100%);
+            color: #1e293b;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, .font-pixar {
+            font-family: 'Fredoka', sans-serif;
+            letter-spacing: 0.02em;
+        }
+
+        /* Kartu 3D Empuk ala Animasi Pixar */
+        .pixar-card {
+            background: linear-gradient(145deg, #ffffff, #f8fafc);
+            border-radius: 28px;
+            border: 3px solid #ffffff;
+            box-shadow: 
+                0 14px 28px -6px rgba(30, 58, 138, 0.12),
+                0 6px 12px -3px rgba(30, 58, 138, 0.06),
+                inset 0 -4px 8px rgba(203, 213, 225, 0.45),
+                inset 0 4px 8px rgba(255, 255, 255, 0.9);
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+        }
+
+        .pixar-card-hover:hover {
+            transform: translateY(-4px) scale(1.005);
+            box-shadow: 
+                0 20px 35px -8px rgba(30, 58, 138, 0.16),
+                inset 0 -4px 8px rgba(203, 213, 225, 0.45),
+                inset 0 4px 8px rgba(255, 255, 255, 0.95);
+        }
+
+        /* Tombol 3D Pushable (Tactile Toy Button) */
+        .btn-3d {
+            border-radius: 18px;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 600;
+            transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative;
+            user-select: none;
+        }
+        .btn-3d:active {
+            transform: translateY(4px);
+        }
+
+        .btn-3d-blue {
+            background: linear-gradient(180deg, #60a5fa 0%, #2563eb 100%);
+            color: white;
+            box-shadow: 0 5px 0 #1d4ed8, 0 8px 15px rgba(37, 99, 235, 0.35), inset 0 2px 3px rgba(255,255,255,0.5);
+        }
+        .btn-3d-blue:active { box-shadow: 0 1px 0 #1d4ed8, 0 3px 6px rgba(37, 99, 235, 0.3); }
+
+        .btn-3d-orange {
+            background: linear-gradient(180deg, #fb923c 0%, #ea580c 100%);
+            color: white;
+            box-shadow: 0 5px 0 #c2410c, 0 8px 15px rgba(234, 88, 12, 0.35), inset 0 2px 3px rgba(255,255,255,0.5);
+        }
+        .btn-3d-orange:active { box-shadow: 0 1px 0 #c2410c, 0 3px 6px rgba(234, 88, 12, 0.3); }
+
+        .btn-3d-green {
+            background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+            color: white;
+            box-shadow: 0 5px 0 #047857, 0 8px 15px rgba(5, 150, 105, 0.35), inset 0 2px 3px rgba(255,255,255,0.5);
+        }
+        .btn-3d-green:active { box-shadow: 0 1px 0 #047857, 0 3px 6px rgba(5, 150, 105, 0.3); }
+
+        .btn-3d-purple {
+            background: linear-gradient(180deg, #a78bfa 0%, #7c3aed 100%);
+            color: white;
+            box-shadow: 0 5px 0 #5b21b6, 0 8px 15px rgba(124, 58, 237, 0.35), inset 0 2px 3px rgba(255,255,255,0.5);
+        }
+        .btn-3d-purple:active { box-shadow: 0 1px 0 #5b21b6, 0 3px 6px rgba(124, 58, 237, 0.3); }
+
+        .btn-3d-white {
+            background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+            color: #334155;
+            border: 2px solid #e2e8f0;
+            box-shadow: 0 4px 0 #cbd5e1, 0 6px 12px rgba(15, 23, 42, 0.08);
+        }
+        .btn-3d-white:active { box-shadow: 0 1px 0 #cbd5e1; }
+
+        /* Tab Aktif */
+        .nav-pill-active {
+            background: linear-gradient(180deg, #fb923c 0%, #ea580c 100%) !important;
+            color: #ffffff !important;
+            box-shadow: 0 4px 0 #9a3412, inset 0 2px 4px rgba(255,255,255,0.4) !important;
+            transform: translateY(-2px);
+        }
+
+        /* Kanvas Responsif */
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        /* Animasi Melayang Halus untuk Dekorasi 3D */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-8px) rotate(2deg); }
+        }
+        .animate-float {
+            animation: floatSlow 4s ease-in-out infinite;
+        }
+
+        input[type=range] {
+            accent-color: #f97316;
+            height: 8px;
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ===================================================================== -->
+    <!-- HEADER 3D PIXAR TOY-LAB & MENU NAVIGASI LENGKAP (6 MENU UTAMA)        -->
+    <!-- ===================================================================== -->
+    <header class="sticky top-0 z-50 px-3 sm:px-6 pt-3 pb-2 bg-white/75 backdrop-blur-md border-b-2 border-white shadow-sm">
+        <div class="max-w-7xl mx-auto">
+            <!-- Baris Atas: Judul & Subjudul -->
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                <div class="flex items-center space-x-3">
+                    <!-- Ikon Karakter 3D Bola Pegas -->
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 p-0.5 shadow-lg animate-float flex items-center justify-center">
+                        <div class="w-full h-full bg-white/15 rounded-2xl flex items-center justify-center text-white text-2xl">
+                            <i class="fa-solid fa-atom"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-blue-100 text-blue-700 border border-blue-200">FISIKA SMA KELAS XI</span>
+                            <span class="hidden sm:inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800 border border-amber-200">BAB 8 • GETARAN HARMONIS</span>
+                        </div>
+                        <h1 class="text-xl sm:text-2xl font-bold text-slate-800 leading-tight">Lab Petualangan Getaran Harmonis 3D</h1>
+                    </div>
+                </div>
+
+                <!-- Tombol Audio Efek Suara -->
+                <button onclick="toggleSound()" id="btn-sound" class="btn-3d btn-3d-white px-3.5 py-2 text-xs sm:text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-volume-high text-orange-500" id="sound-icon"></i>
+                    <span id="sound-label">Suara: ON</span>
+                </button>
+            </div>
+
+            <!-- Baris Navigasi 6 Menu Wajib -->
+            <nav class="flex items-center gap-2 overflow-x-auto pb-1.5 no-scrollbar">
+                <button onclick="openMenu('panduan')" id="nav-panduan" class="btn-3d btn-3d-white nav-pill-active px-3.5 py-2 text-xs sm:text-sm whitespace-nowrap flex items-center gap-1.5">
+                    <i class="fa-solid fa-compass text-sky-500"></i>
+                    <span>1. Panduan</span>
+                </button>
+                <button onclick="openMenu('tujuan')" id="nav-tujuan" class="btn-3d btn-3d-white px-3.5 py-2 text-xs sm:text-sm whitespace-nowrap flex items-center gap-1.5">
+                    <i class="fa-solid fa-bullseye text-rose-500"></i>
+                    <span>2. Tujuan</span>
+                </button>
+                <button onclick="openMenu('materi')" id="nav-materi" class="btn-3d btn-3d-white px-3.5 py-2 text-xs sm:text-sm whitespace-nowrap flex items-center gap-1.5">
+                    <i class="fa-solid fa-book-open-reader text-blue-500"></i>
+                    <span>3. Materi & Lab 3D</span>
+                </button>
+                <button onclick="openMenu('gim')" id="nav-gim" class="btn-3d btn-3d-white px-3.5 py-2 text-xs sm:text-sm whitespace-nowrap flex items-center gap-1.5">
+                    <i class="fa-solid fa-gamepad text-emerald-500"></i>
+                    <span>4. Gim Seru (3 Gim)</span>
+                </button>
+                <button onclick="openMenu('kuis')" id="nav-kuis" class="btn-3d btn-3d-white px-3.5 py-2 text-xs sm:text-sm whitespace-nowrap flex items-center gap-1.5">
+                    <i class="fa-solid fa-trophy text-amber-500"></i>
+                    <span>5. Kuis (10 PG)</span>
+                </button>
+                <button onclick="openMenu('pengembang')" id="nav-pengembang" class="btn-3d btn-3d-white px-3.5 py-2 text-xs sm:text-sm whitespace-nowrap flex items-center gap-1.5">
+                    <i class="fa-solid fa-user-graduate text-purple-500"></i>
+                    <span>6. Pengembang</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- KONTEN UTAMA (6 HALAMAN MENU)                                         -->
+    <!-- ===================================================================== -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-3 sm:px-6 py-6">
+
+        <!-- ================================================================= -->
+        <!-- MENU 1: PANDUAN PENGGUNAAN (RINGKAS)                              -->
+        <!-- ================================================================= -->
+        <section id="sec-panduan" class="space-y-6">
+            <div class="pixar-card p-6 sm:p-8 bg-gradient-to-br from-white via-sky-50/50 to-amber-50/50">
+                <div class="flex flex-col md:flex-row items-center gap-6">
+                    <!-- Ilustrasi Karakter 3D Mini -->
+                    <div class="w-28 h-28 sm:w-36 sm:h-36 rounded-3xl bg-gradient-to-tr from-sky-400 to-indigo-500 flex items-center justify-center text-white text-5xl sm:text-6xl shadow-xl border-4 border-white shrink-0 animate-float">
+                        <i class="fa-solid fa-robot"></i>
+                    </div>
+                    <div>
+                        <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-orange-100 text-orange-700">HALO SOBAT FISIKA!</span>
+                        <h2 class="text-2xl sm:text-3xl font-bold text-slate-800 mt-2">Panduan Ringkas Penggunaan MPI</h2>
+                        <p class="text-slate-600 mt-1 text-sm sm:text-base">Ikuti 4 langkah mudah berikut untuk menguasai materi <strong>Getaran Harmonis Sederhana</strong> dari perangkat HP, tablet, maupun laptopmu:</p>
+                    </div>
+                </div>
+
+                <!-- 4 Kartu Langkah Ringkas -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-8">
+                    <div class="p-5 rounded-3xl bg-sky-50 border-2 border-sky-200 shadow-sm">
+                        <div class="w-10 h-10 rounded-2xl bg-sky-500 text-white font-pixar font-bold text-lg flex items-center justify-center mb-3 shadow">1</div>
+                        <h3 class="font-bold text-lg text-sky-950">Cek Tujuan</h3>
+                        <p class="text-xs sm:text-sm text-slate-600 mt-1">Buka menu <strong>Tujuan</strong> untuk mengetahui target kompetensi yang akan kamu capai hari ini.</p>
+                    </div>
+
+                    <div class="p-5 rounded-3xl bg-blue-50 border-2 border-blue-200 shadow-sm">
+                        <div class="w-10 h-10 rounded-2xl bg-blue-600 text-white font-pixar font-bold text-lg flex items-center justify-center mb-3 shadow">2</div>
+                        <h3 class="font-bold text-lg text-blue-950">Pelajari Materi & Lab 3D</h3>
+                        <p class="text-xs sm:text-sm text-slate-600 mt-1">Pahami rumus getaran pegas, bandul, & energi mekanik sambil mencoba simulasi <strong>Lab 3D Pixar</strong>.</p>
+                    </div>
+
+                    <div class="p-5 rounded-3xl bg-emerald-50 border-2 border-emerald-200 shadow-sm">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500 text-white font-pixar font-bold text-lg flex items-center justify-center mb-3 shadow">3</div>
+                        <h3 class="font-bold text-lg text-emerald-950">Mainkan 3 Gim</h3>
+                        <p class="text-xs sm:text-sm text-slate-600 mt-1">Asah intuisimu lewat <strong>3 Gim Interaktif</strong>: Penyetel Pegas, Misi Bandul Planet, & Tangkap Energi!</p>
+                    </div>
+
+                    <div class="p-5 rounded-3xl bg-amber-50 border-2 border-amber-200 shadow-sm">
+                        <div class="w-10 h-10 rounded-2xl bg-amber-500 text-white font-pixar font-bold text-lg flex items-center justify-center mb-3 shadow">4</div>
+                        <h3 class="font-bold text-lg text-amber-950">Uji Kuis 10 PG</h3>
+                        <p class="text-xs sm:text-sm text-slate-600 mt-1">Kerjakan <strong>10 soal pilihan ganda (A–E)</strong> untuk mengukur skormu dan pelajari pembahasannya.</p>
+                    </div>
+                </div>
+
+                <div class="mt-6 flex flex-wrap justify-end gap-3">
+                    <button onclick="openMenu('tujuan')" class="btn-3d btn-3d-orange px-6 py-3 text-sm sm:text-base flex items-center gap-2">
+                        <span>Mulai Belajar Sekarang</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- MENU 2: TUJUAN PEMBELAJARAN                                       -->
+        <!-- ================================================================= -->
+        <section id="sec-tujuan" class="hidden space-y-6">
+            <div class="pixar-card p-6 sm:p-8">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-12 h-12 rounded-2xl bg-rose-500 text-white flex items-center justify-center text-2xl shadow-md">
+                        <i class="fa-solid fa-bullseye"></i>
+                    </div>
+                    <div>
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-rose-600">Capaian Kompetensi Fisika XI</span>
+                        <h2 class="text-2xl sm:text-3xl font-bold text-slate-800">Tujuan Pembelajaran</h2>
+                    </div>
+                </div>
+
+                <!-- Kotak Tujuan Utama Sesuai Permintaan -->
+                <div class="p-6 rounded-3xl bg-gradient-to-r from-rose-500 via-orange-500 to-amber-500 text-white shadow-lg mb-6">
+                    <div class="flex items-start gap-4">
+                        <div class="bg-white/20 p-3 rounded-2xl text-2xl shrink-0">
+                            <i class="fa-solid fa-star"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg sm:text-xl font-bold">Tujuan Utama Pembelajaran:</h3>
+                            <p class="text-base sm:text-lg font-semibold mt-1 text-amber-50">
+                                "Siswa mampu memahami materi dan menyelesaikan soal tentang getaran harmonis sederhana dengan tepat dan percaya diri."
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Rincian Indikator Keberhasilan -->
+                <h3 class="font-bold text-lg text-slate-800 mb-3">Indikator Pencapaian Kompetensi:</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="p-4 rounded-2xl bg-blue-50/80 border-2 border-blue-100 flex items-start gap-3">
+                        <i class="fa-solid fa-circle-check text-blue-600 text-xl mt-0.5"></i>
+                        <div class="text-sm text-slate-700">
+                            <strong>Kinematika Getaran:</strong> Menganalisis persamaan simpangan ($y$), kecepatan ($v$), dan percepatan ($a$) pada gerak harmonis sederhana.
+                        </div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-emerald-50/80 border-2 border-emerald-100 flex items-start gap-3">
+                        <i class="fa-solid fa-circle-check text-emerald-600 text-xl mt-0.5"></i>
+                        <div class="text-sm text-slate-700">
+                            <strong>Hukum Kekekalan Energi Mekanik:</strong> Menghitung energi potensial ($E_p$), energi kinetik ($E_k$), dan energi mekanik ($E_m$) getaran.
+                        </div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-purple-50/80 border-2 border-purple-100 flex items-start gap-3">
+                        <i class="fa-solid fa-circle-check text-purple-600 text-xl mt-0.5"></i>
+                        <div class="text-sm text-slate-700">
+                            <strong>Getaran Pegas:</strong> Menentukan gaya pemulih ($F_p = -kx$), periode ($T$), dan frekuensi ($f$) pada sistem pegas-massa.
+                        </div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-amber-50/80 border-2 border-amber-100 flex items-start gap-3">
+                        <i class="fa-solid fa-circle-check text-amber-600 text-xl mt-0.5"></i>
+                        <div class="text-sm text-slate-700">
+                            <strong>Ayunan Bandul Sederhana:</strong> Menganalisis gaya pemulih ($F = -mg\sin\theta$), periode ($T$), dan frekuensi ($f$) pada bandul matematis.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-6 flex justify-end">
+                    <button onclick="openMenu('materi')" class="btn-3d btn-3d-blue px-6 py-3 text-sm sm:text-base flex items-center gap-2">
+                        <span>Lanjut ke Materi & Lab 3D</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- MENU 3: MATERI (DARI DOKUMEN BAB 8 HAL. 183-185) & SIMULASI 3D    -->
+        <!-- ================================================================= -->
+        <section id="sec-materi" class="hidden space-y-6">
+            
+            <!-- Sub-Header Materi -->
+            <div class="pixar-card p-5 sm:p-6 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 text-white">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-white/20 text-white">SUMBER MATERI: BAB 8 GETARAN DAN GELOMBANG (HAL. 183–185)</span>
+                        <h2 class="text-2xl sm:text-3xl font-bold mt-1">A. Getaran Harmonis Sederhana</h2>
+                        <p class="text-blue-100 text-sm mt-1">Getaran harmonik adalah <strong>gerak bolak-balik di sekitar titik seimbang</strong>.</p>
+                    </div>
+                    <!-- Tombol Beralih Tampilan Materi -->
+                    <div class="flex bg-black/20 p-1.5 rounded-2xl shrink-0">
+                        <button onclick="switchMateriView('ringkasan')" id="sub-btn-ringkasan" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-blue-900 shadow">
+                            <i class="fa-solid fa-book mr-1"></i> Ringkasan Materi
+                        </button>
+                        <button onclick="switchMateriView('lab3d')" id="sub-btn-lab3d" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white hover:bg-white/10">
+                            <i class="fa-solid fa-cube mr-1"></i> Simulasi Lab 3D
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KONTEN A: RINGKASAN MATERI DARI FILE UPLOAD (HAL 183 - 185) -->
+            <div id="view-materi-ringkasan" class="space-y-6">
+                
+                <!-- 1. Kinematika Getaran Harmonik (Hal. 183) -->
+                <div class="pixar-card p-6">
+                    <div class="flex items-center gap-3 mb-4">
+                        <span class="w-9 h-9 rounded-xl bg-blue-600 text-white font-pixar font-bold flex items-center justify-center">1</span>
+                        <h3 class="text-xl font-bold text-slate-800">Persamaan Simpangan, Kecepatan, dan Percepatan</h3>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                        <!-- Simpangan -->
+                        <div class="p-4 rounded-2xl bg-sky-50 border-2 border-sky-200">
+                            <div class="text-xs font-extrabold text-sky-700 uppercase">a. Simpangan Getaran ($y$)</div>
+                            <div class="my-3 p-3 bg-white rounded-xl text-center font-bold text-slate-900 shadow-inner">
+                                $$y = A \sin \omega t$$
+                            </div>
+                            <p class="text-xs text-slate-700 leading-relaxed">
+                                • Simpangan maksimum: $y_{\text{maks}} = A$<br>
+                                • Kecepatan sudut: $\omega = 2\pi f = \frac{2\pi}{T}$ ($\text{rad/s}$)<br>
+                                • $A$ = amplitudo ($\text{m}$), $y$ = simpangan ($\text{m}$)
+                            </p>
+                        </div>
+
+                        <!-- Kecepatan -->
+                        <div class="p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-200">
+                            <div class="text-xs font-extrabold text-emerald-700 uppercase">b. Kecepatan Getaran ($v$)</div>
+                            <div class="my-3 p-3 bg-white rounded-xl text-center font-bold text-slate-900 shadow-inner">
+                                $$v = \frac{dy}{dt} = \omega A \cos \omega t$$
+                            </div>
+                            <p class="text-xs text-slate-700 leading-relaxed">
+                                • Dalam fungsi simpangan: $v = \omega \sqrt{A^2 - y^2}$<br>
+                                • Kecepatan maksimum: $v_{\text{maks}} = \omega A$ ($\text{m/s}$)
+                            </p>
+                        </div>
+
+                        <!-- Percepatan -->
+                        <div class="p-4 rounded-2xl bg-rose-50 border-2 border-rose-200">
+                            <div class="text-xs font-extrabold text-rose-700 uppercase">c. Percepatan Getaran ($a$)</div>
+                            <div class="my-3 p-3 bg-white rounded-xl text-center font-bold text-slate-900 shadow-inner">
+                                $$a = \frac{dv}{dt} = -\omega^2 A \sin \omega t = -\omega^2 y$$
+                            </div>
+                            <p class="text-xs text-slate-700 leading-relaxed">
+                                • Percepatan maksimum: $a_{\text{maks}} = -\omega^2 A$ ($\text{m/s}^2$)<br>
+                                • Tanda minus ($-$) berarti arah percepatan selalu berlawanan dengan arah simpangan (menuju titik setimbang).
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Hukum Kekekalan Energi Mekanik (Hal. 183 - 184) -->
+                <div class="pixar-card p-6">
+                    <div class="flex items-center gap-3 mb-4">
+                        <span class="w-9 h-9 rounded-xl bg-amber-500 text-white font-pixar font-bold flex items-center justify-center">2</span>
+                        <h3 class="text-xl font-bold text-slate-800">Hukum Kekekalan Energi Mekanik pada Getaran</h3>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                        <div class="space-y-3">
+                            <div class="p-4 rounded-2xl bg-amber-50 border-2 border-amber-200">
+                                <div class="text-center font-bold text-slate-900 space-y-1">
+                                    <div>$$E_m = E_p + E_k$$</div>
+                                    <div>$$E_m = \frac{1}{2}ky^2 + \frac{1}{2}k(A^2 - y^2) = \frac{1}{2}kA^2$$</div>
+                                </div>
+                                <div class="mt-3 text-xs text-slate-700 border-t border-amber-200 pt-2">
+                                    Dengan $k = m\omega^2$, maka:<br>
+                                    • Energi Potensial: $E_p = \frac{1}{2}ky^2$ ($\text{J}$)<br>
+                                    • Energi Kinetik: $E_k = \frac{1}{2}k(A^2 - y^2) = \frac{1}{2}mv^2$ ($\text{J}$)<br>
+                                    • Energi Mekanik: $E_m = \frac{1}{2}kA^2$ ($\text{J}$, selalu tetap/kekal)
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Catatan Penting Hal. 184 -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="p-4 rounded-2xl bg-purple-50 border-2 border-purple-200">
+                                <h4 class="font-bold text-purple-900 text-sm mb-2"><i class="fa-solid fa-arrows-up-down mr-1"></i> Simpangan Terjauh ($y = \pm A$)</h4>
+                                <ul class="text-xs text-slate-700 space-y-1.5">
+                                    <li>• Simpangan maksimum ($y_{\text{maks}} = A$)</li>
+                                    <li>• Energi potensial maksimum ($E_p = \frac{1}{2}kA^2$)</li>
+                                    <li>• Percepatan maksimum ($|a_{\text{maks}}| = \omega^2 A$)</li>
+                                    <li>• Kecepatan minimum ($v = 0$) & $E_k = 0$</li>
+                                </ul>
+                            </div>
+
+                            <div class="p-4 rounded-2xl bg-teal-50 border-2 border-teal-200">
+                                <h4 class="font-bold text-teal-900 text-sm mb-2"><i class="fa-solid fa-crosshairs mr-1"></i> Titik Setimbang ($y = 0$)</h4>
+                                <ul class="text-xs text-slate-700 space-y-1.5">
+                                    <li>• Simpangan nol ($y = 0$) & $E_p = 0$</li>
+                                    <li>• Kecepatan maksimum ($v_{\text{maks}} = \omega A$)</li>
+                                    <li>• Energi kinetik maksimum ($E_k = \frac{1}{2}kA^2$)</li>
+                                    <li>• Percepatan minimum ($a = 0$)</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Periode & Frekuensi Pegas vs Bandul (Hal. 184 - 185) -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Sistem Pegas -->
+                    <div class="pixar-card p-6 border-t-8 border-blue-500">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-xl font-bold text-blue-950">3. Periode & Frekuensi pada Pegas</h3>
+                            <span class="px-2.5 py-1 rounded-xl bg-blue-100 text-blue-700 text-xs font-bold">Hal. 184</span>
+                        </div>
+                        <!-- Ilustrasi SVG Pegas & Gaya Pemulih -->
+                        <div class="bg-slate-50 rounded-2xl p-3 mb-4 border border-slate-200 flex justify-center">
+                            <svg viewBox="0 0 320 110" class="w-full max-w-xs h-24">
+                                <!-- Dinding kanan -->
+                                <rect x="285" y="15" width="12" height="80" fill="#64748b" rx="3"/>
+                                <!-- Lantai -->
+                                <line x1="20" y1="85" x2="290" y2="85" stroke="#94a3b8" stroke-width="3"/>
+                                <!-- Garis Setimbang -->
+                                <line x1="150" y1="20" x2="150" y2="95" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4,4"/>
+                                <text x="150" y="14" font-size="10" fill="#d97706" text-anchor="middle" font-weight="bold">y = 0</text>
+                                <!-- Pegas -->
+                                <polyline points="285,55 265,55 255,40 240,70 225,40 210,70 195,40 180,70 165,40 150,70 135,55 110,55" fill="none" stroke="#3b82f6" stroke-width="3" stroke-linejoin="round"/>
+                                <!-- Balok Massa m -->
+                                <rect x="65" y="32" width="45" height="48" rx="8" fill="#2563eb"/>
+                                <text x="87" y="60" font-size="13" fill="white" text-anchor="middle" font-weight="bold">m</text>
+                                <!-- Vektor Gaya Pemulih Fp -->
+                                <line x1="112" y1="55" x2="144" y2="55" stroke="#ef4444" stroke-width="3"/>
+                                <polygon points="144,50 154,55 144,60" fill="#ef4444"/>
+                                <text x="132" y="45" font-size="11" fill="#ef4444" font-weight="bold">Fp</text>
+                                <!-- Simpangan x -->
+                                <line x1="87" y1="95" x2="150" y2="95" stroke="#0f172a" stroke-width="1.5"/>
+                                <text x="118" y="106" font-size="11" fill="#0f172a" text-anchor="middle" font-weight="bold">x</text>
+                            </svg>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-blue-50 border border-blue-200 text-center space-y-2">
+                            <div class="font-bold text-slate-900">
+                                $$F_p = -kx \qquad T = 2\pi\sqrt{\frac{m}{k}} \qquad f = \frac{1}{T} = \frac{1}{2\pi}\sqrt{\frac{k}{m}}$$
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-600 mt-3 leading-relaxed">
+                            <strong>Keterangan:</strong> $F_p$ = gaya pemulih ($\text{N}$), $k$ = konstanta pegas ($\text{N/m}$), $m$ = massa beban ($\text{kg}$), $T$ = periode ($\text{s}$), $f$ = frekuensi ($\text{Hz}$).
+                        </p>
+                    </div>
+
+                    <!-- Sistem Bandul -->
+                    <div class="pixar-card p-6 border-t-8 border-emerald-500">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-xl font-bold text-emerald-950">4. Periode & Frekuensi pada Bandul</h3>
+                            <span class="px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-700 text-xs font-bold">Hal. 185</span>
+                        </div>
+                        <!-- Ilustrasi SVG Bandul & Komponen Gaya w sin theta -->
+                        <div class="bg-slate-50 rounded-2xl p-3 mb-4 border border-slate-200 flex justify-center">
+                            <svg viewBox="0 0 320 110" class="w-full max-w-xs h-24">
+                                <!-- Langit-langit -->
+                                <rect x="110" y="6" width="100" height="8" fill="#64748b" rx="3"/>
+                                <!-- Garis Setimbang Vertikal -->
+                                <line x1="160" y1="14" x2="160" y2="100" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4,4"/>
+                                <!-- Tali Bandul -->
+                                <line x1="160" y1="14" x2="215" y2="75" stroke="#334155" stroke-width="2.5"/>
+                                <text x="195" y="42" font-size="11" fill="#334155" font-weight="bold">l</text>
+                                <!-- Sudut theta -->
+                                <path d="M 160 35 A 20 20 0 0 0 174 30" fill="none" stroke="#f59e0b" stroke-width="2"/>
+                                <text x="172" y="45" font-size="10" fill="#d97706" font-weight="bold">θ</text>
+                                <!-- Bola Bandul -->
+                                <circle cx="215" cy="75" r="12" fill="#10b981"/>
+                                <!-- Gaya Berat w -->
+                                <line x1="215" y1="75" x2="215" y2="105" stroke="#0f172a" stroke-width="2"/>
+                                <text x="224" y="103" font-size="10" fill="#0f172a" font-weight="bold">w</text>
+                                <!-- Gaya Pemulih w sin theta -->
+                                <line x1="215" y1="75" x2="190" y2="94" stroke="#ef4444" stroke-width="2.5"/>
+                                <text x="163" y="98" font-size="10" fill="#ef4444" font-weight="bold">w sin θ</text>
+                            </svg>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-2">
+                            <div class="font-bold text-slate-900">
+                                $$F = -mg\sin\theta \qquad T = 2\pi\sqrt{\frac{l}{g}} \qquad f = \frac{1}{2\pi}\sqrt{\frac{g}{l}}$$
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-600 mt-3 leading-relaxed">
+                            <strong>Keterangan:</strong> $F$ = gaya pemulih ($\text{N}$), $l$ = panjang tali ($\text{m}$), $g$ = percepatan gravitasi ($\text{m/s}^2$). Berlaku untuk sudut simpangan kecil ($\theta < 15^\circ$).
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex justify-center">
+                    <button onclick="switchMateriView('lab3d')" class="btn-3d btn-3d-orange px-6 py-3.5 text-base flex items-center gap-2">
+                        <i class="fa-solid fa-cube"></i>
+                        <span>Buka Laboratorium Simulasi 3D Pixar Sekarang!</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- KONTEN B: LABORATORIUM SIMULASI 3D PIXAR (THREE.JS + GRAFIK) -->
+            <div id="view-materi-lab3d" class="hidden space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Viewport 3D Three.js (8 Kolom) -->
+                    <div class="lg:col-span-8 space-y-4">
+                        <div class="pixar-card overflow-hidden">
+                            <div class="px-5 py-3 bg-gradient-to-r from-sky-500 to-blue-600 text-white flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 font-pixar font-bold">
+                                    <i class="fa-solid fa-cube"></i>
+                                    <span id="lab3d-title">Studio 3D: Sistem Pegas-Massa</span>
+                                </div>
+                                <div class="flex gap-1.5">
+                                    <button onclick="setLabMode('spring')" id="lab-btn-spring" class="px-3 py-1 rounded-xl text-xs font-bold bg-white text-blue-700 shadow">Pegas 3D</button>
+                                    <button onclick="setLabMode('pendulum')" id="lab-btn-pendulum" class="px-3 py-1 rounded-xl text-xs font-bold bg-blue-700/50 text-white hover:bg-blue-700">Bandul 3D</button>
+                                </div>
+                            </div>
+
+                            <!-- Kanvas 3D Three.js -->
+                            <div class="relative h-80 sm:h-96 w-full bg-gradient-to-b from-sky-200 to-indigo-100">
+                                <div id="three-container" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
+                                <div class="absolute top-3 left-3 bg-white/85 backdrop-blur px-3 py-1.5 rounded-2xl text-xs font-bold text-slate-700 shadow border border-white">
+                                    <i class="fa-solid fa-hand-pointer text-orange-500 mr-1"></i> Geser layar untuk memutar sudut kamera 3D
+                                </div>
+                                <div class="absolute bottom-3 right-3 bg-slate-900/80 text-white px-3 py-1.5 rounded-2xl text-xs font-mono">
+                                    Waktu: <span id="lab-time">0.00</span> s | Getaran: <span id="lab-cycles">0.00</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Grafik Energi Mekanik & Simpangan Real-Time -->
+                        <div class="pixar-card p-5">
+                            <h4 class="font-bold text-slate-800 text-sm mb-3 flex items-center justify-between">
+                                <span><i class="fa-solid fa-bolt text-amber-500 mr-1.5"></i>Diagram Batang Energi Mekanik Real-Time ($E_m = E_p + E_k$)</span>
+                                <span class="text-xs font-mono text-slate-500" id="lab-energy-total">Em = 0.00 J</span>
+                            </h4>
+                            <div class="space-y-3">
+                                <div>
+                                    <div class="flex justify-between text-xs font-bold mb-1">
+                                        <span class="text-purple-700">Energi Potensial ($E_p = \frac{1}{2}ky^2$)</span>
+                                        <span id="val-ep" class="font-mono">0.00 J</span>
+                                    </div>
+                                    <div class="w-full h-4 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200">
+                                        <div id="bar-ep" class="h-full bg-gradient-to-r from-purple-400 to-purple-600 rounded-full transition-all duration-75" style="width: 50%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-xs font-bold mb-1">
+                                        <span class="text-emerald-700">Energi Kinetik ($E_k = \frac{1}{2}mv^2$)</span>
+                                        <span id="val-ek" class="font-mono">0.00 J</span>
+                                    </div>
+                                    <div class="w-full h-4 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200">
+                                        <div id="bar-ek" class="h-full bg-gradient-to-r from-emerald-400 to-emerald-600 rounded-full transition-all duration-75" style="width: 50%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Panel Kontrol Variabel Lab 3D (4 Kolom) -->
+                    <div class="lg:col-span-4 space-y-4">
+                        <div class="pixar-card p-5 space-y-4">
+                            <h3 class="font-bold text-lg text-slate-800 flex items-center gap-2">
+                                <i class="fa-solid fa-sliders text-orange-500"></i>
+                                <span>Kontrol Variabel Lab</span>
+                            </h3>
+
+                            <!-- Kontrol Pegas -->
+                            <div id="lab-ctrl-spring" class="space-y-4">
+                                <div>
+                                    <div class="flex justify-between text-xs font-bold mb-1">
+                                        <span>Massa Beban ($m$)</span>
+                                        <span class="text-blue-600" id="lbl-m">1.0 kg</span>
+                                    </div>
+                                    <input type="range" id="in-m" min="0.5" max="5.0" step="0.1" value="1.0" class="w-full">
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-xs font-bold mb-1">
+                                        <span>Konstanta Pegas ($k$)</span>
+                                        <span class="text-blue-600" id="lbl-k">40 N/m</span>
+                                    </div>
+                                    <input type="range" id="in-k" min="10" max="120" step="5" value="40" class="w-full">
+                                </div>
+                            </div>
+
+                            <!-- Kontrol Bandul -->
+                            <div id="lab-ctrl-pendulum" class="space-y-4 hidden">
+                                <div>
+                                    <div class="flex justify-between text-xs font-bold mb-1">
+                                        <span>Panjang Tali ($l$)</span>
+                                        <span class="text-emerald-600" id="lbl-l">1.0 m</span>
+                                    </div>
+                                    <input type="range" id="in-l" min="0.3" max="2.5" step="0.1" value="1.0" class="w-full">
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-xs font-bold mb-1">
+                                        <span>Gravitasi ($g$)</span>
+                                        <span class="text-emerald-600" id="lbl-g">9.8 m/s²</span>
+                                    </div>
+                                    <input type="range" id="in-g" min="1.6" max="24.8" step="0.2" value="9.8" class="w-full">
+                                </div>
+                            </div>
+
+                            <!-- Amplitudo -->
+                            <div>
+                                <div class="flex justify-between text-xs font-bold mb-1">
+                                    <span>Amplitudo ($A$)</span>
+                                    <span class="text-orange-600" id="lbl-a">0.40 m</span>
+                                </div>
+                                <input type="range" id="in-a" min="0.1" max="0.7" step="0.05" value="0.4" class="w-full">
+                            </div>
+
+                            <!-- Pembacaan Periode & Frekuensi -->
+                            <div class="grid grid-cols-2 gap-3 pt-2">
+                                <div class="p-3 rounded-2xl bg-blue-50 border border-blue-200 text-center">
+                                    <div class="text-[11px] font-bold text-blue-700">Periode ($T$)</div>
+                                    <div class="text-xl font-extrabold text-blue-950" id="read-T">0.99 s</div>
+                                </div>
+                                <div class="p-3 rounded-2xl bg-orange-50 border border-orange-200 text-center">
+                                    <div class="text-[11px] font-bold text-orange-700">Frekuensi ($f$)</div>
+                                    <div class="text-xl font-extrabold text-orange-950" id="read-f">1.01 Hz</div>
+                                </div>
+                            </div>
+
+                            <div class="flex gap-2 pt-2">
+                                <button onclick="toggleLabPlay()" id="btn-lab-play" class="btn-3d btn-3d-green flex-1 py-2.5 text-sm">
+                                    <i class="fa-solid fa-pause mr-1"></i> Jeda
+                                </button>
+                                <button onclick="resetLab()" class="btn-3d btn-3d-white px-4 py-2.5 text-sm">
+                                    <i class="fa-solid fa-rotate-right"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- MENU 4: 3 GIM EDUKASI INTERAKTIF GETARAN HARMONIS                 -->
+        <!-- ================================================================= -->
+        <section id="sec-gim" class="hidden space-y-6">
+            
+            <!-- Header Arena Gim -->
+            <div class="pixar-card p-6 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-600 text-white">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-white/20">ARENA BERMAIN & BELAJAR FISIKA</span>
+                        <h2 class="text-2xl sm:text-3xl font-bold mt-1">3 Gim Petualangan Getaran Harmonis</h2>
+                        <p class="text-emerald-50 text-sm">Pilih salah satu gim di bawah ini untuk menguji pemahaman konsep frekuensi, periode, dan energi mekanik!</p>
+                    </div>
+                    <div class="bg-black/20 px-4 py-2.5 rounded-2xl text-center shrink-0">
+                        <div class="text-xs text-emerald-100 font-bold">TOTAL POIN GIM KAMU</div>
+                        <div class="text-2xl font-pixar font-bold text-amber-300" id="total-game-stars">0 ⭐</div>
+                    </div>
+                </div>
+
+                <!-- Pilihan 3 Gim -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5">
+                    <button onclick="selectGame(1)" id="tab-game-1" class="p-3.5 rounded-2xl bg-white text-emerald-950 font-bold text-left shadow-md border-2 border-amber-300 transition-all">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold text-orange-600">GIM 1 • RESONANSI PEGAS</span>
+                            <i class="fa-solid fa-sliders text-orange-500"></i>
+                        </div>
+                        <div class="text-base mt-0.5">Penyetel Pegas Ajaib</div>
+                    </button>
+
+                    <button onclick="selectGame(2)" id="tab-game-2" class="p-3.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-bold text-left border-2 border-white/20 transition-all">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold text-amber-200">GIM 2 • BANDUL ANTARIKSA</span>
+                            <i class="fa-solid fa-rocket text-amber-300"></i>
+                        </div>
+                        <div class="text-base mt-0.5">Misi Bandul Planet</div>
+                    </button>
+
+                    <button onclick="selectGame(3)" id="tab-game-3" class="p-3.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-bold text-left border-2 border-white/20 transition-all">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold text-cyan-200">GIM 3 • ENERGI & KECEPATAN</span>
+                            <i class="fa-solid fa-bolt text-cyan-300"></i>
+                        </div>
+                        <div class="text-base mt-0.5">Tangkap Titik Maksimum!</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ================= GIM 1: PENYETEL PEGAS AJAIB ================= -->
+            <div id="game-panel-1" class="pixar-card p-6">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                    <div class="lg:col-span-7">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="px-3 py-1 rounded-full bg-orange-100 text-orange-700 text-xs font-extrabold">GIM 1: PENYETEL PEGAS AJAIB</span>
+                            <span class="text-xs font-bold text-slate-500">Target: Samakan Frekuensi Pegasmu!</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-800 mb-2">Misi: Sesuaikan Massa ($m$) & Konstanta ($k$) agar Pegas Biru bergetar seirama dengan Pegas Target!</h3>
+                        <p class="text-xs sm:text-sm text-slate-600 mb-4">Ingat rumus: $f = \frac{1}{2\pi}\sqrt{\frac{k}{m}}$. Jika frekuensi sama, kedua balok akan naik-turun bersamaan!</p>
+                        
+                        <div class="h-64 w-full rounded-3xl bg-slate-900 overflow-hidden border-4 border-slate-200 relative">
+                            <canvas id="canvasGame1"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-5 space-y-4 bg-slate-50 p-5 rounded-3xl border-2 border-slate-200">
+                        <div class="p-3.5 rounded-2xl bg-amber-100 border border-amber-300 text-center">
+                            <div class="text-xs font-bold text-amber-800">FREKUENSI TARGET MISI</div>
+                            <div class="text-2xl font-pixar font-bold text-amber-950" id="g1-target-f">1.50 Hz</div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-xs font-bold mb-1">
+                                <span>Atur Massa Beban ($m$)</span>
+                                <span class="text-blue-600" id="g1-lbl-m">1.0 kg</span>
+                            </div>
+                            <input type="range" id="g1-in-m" min="0.5" max="4.0" step="0.5" value="1.0" class="w-full">
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-xs font-bold mb-1">
+                                <span>Atur Konstanta Pegas ($k$)</span>
+                                <span class="text-blue-600" id="g1-lbl-k">40 N/m</span>
+                            </div>
+                            <input type="range" id="g1-in-k" min="10" max="160" step="10" value="40" class="w-full">
+                        </div>
+
+                        <div class="p-3 rounded-2xl bg-white border border-slate-200 flex justify-between items-center">
+                            <span class="text-xs font-bold text-slate-600">Frekuensi Pegasmu:</span>
+                            <span class="text-lg font-extrabold text-blue-600" id="g1-current-f">1.01 Hz</span>
+                        </div>
+
+                        <div id="g1-feedback" class="hidden p-3 rounded-2xl text-xs font-bold text-center"></div>
+
+                        <div class="flex gap-2">
+                            <button onclick="checkGame1()" class="btn-3d btn-3d-orange flex-1 py-3 text-sm">
+                                <i class="fa-solid fa-check-circle mr-1"></i> Kunci Jawaban!
+                            </button>
+                            <button onclick="newLevelGame1()" class="btn-3d btn-3d-white px-4 py-3 text-sm" title="Soal Baru">
+                                <i class="fa-solid fa-shuffle"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= GIM 2: MISI BANDUL PLANET ================= -->
+            <div id="game-panel-2" class="hidden pixar-card p-6">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                    <div class="lg:col-span-7">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="px-3 py-1 rounded-full bg-purple-100 text-purple-700 text-xs font-extrabold">GIM 2: MISI BANDUL PLANET</span>
+                            <span class="text-xs font-bold text-slate-500">Rumus: $T = 2\pi\sqrt{l/g}$</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-800 mb-2">Kalibrasi Jam Bandul di Planet Asing!</h3>
+                        <p class="text-xs sm:text-sm text-slate-600 mb-4">Astronot mendarat di planet baru dengan gravitasi berbeda. Atur <strong>panjang tali ($l$)</strong> agar periode ayunan bandul tepat sesuai target!</p>
+                        
+                        <div class="h-64 w-full rounded-3xl bg-indigo-950 overflow-hidden border-4 border-indigo-200 relative">
+                            <canvas id="canvasGame2"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-5 space-y-4 bg-purple-50/70 p-5 rounded-3xl border-2 border-purple-200">
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="p-3 rounded-2xl bg-white border border-purple-200 text-center">
+                                <div class="text-[11px] font-bold text-purple-700">LOKASI PLANET</div>
+                                <div class="text-base font-extrabold text-slate-900" id="g2-planet-name">Mars ($g = 3.7\text{ m/s}^2$)</div>
+                            </div>
+                            <div class="p-3 rounded-2xl bg-amber-100 border border-amber-300 text-center">
+                                <div class="text-[11px] font-bold text-amber-800">TARGET PERIODE ($T$)</div>
+                                <div class="text-lg font-extrabold text-amber-950" id="g2-target-T">2.00 s</div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-xs font-bold mb-1">
+                                <span>Atur Panjang Tali Bandul ($l$)</span>
+                                <span class="text-purple-700" id="g2-lbl-l">1.00 m</span>
+                            </div>
+                            <input type="range" id="g2-in-l" min="0.1" max="3.0" step="0.05" value="1.0" class="w-full">
+                        </div>
+
+                        <div class="p-3 rounded-2xl bg-white border border-purple-200 flex justify-between items-center">
+                            <span class="text-xs font-bold text-slate-600">Periode Bandul Saat Ini:</span>
+                            <span class="text-lg font-extrabold text-purple-700" id="g2-current-T">3.26 s</span>
+                        </div>
+
+                        <div id="g2-feedback" class="hidden p-3 rounded-2xl text-xs font-bold text-center"></div>
+
+                        <div class="flex gap-2">
+                            <button onclick="checkGame2()" class="btn-3d btn-3d-purple flex-1 py-3 text-sm">
+                                <i class="fa-solid fa-rocket mr-1"></i> Luncurkan Kalibrasi!
+                            </button>
+                            <button onclick="newLevelGame2()" class="btn-3d btn-3d-white px-4 py-3 text-sm" title="Planet Baru">
+                                <i class="fa-solid fa-shuffle"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= GIM 3: TANGKAP TITIK MAKSIMUM ============ -->
+            <div id="game-panel-3" class="hidden pixar-card p-6">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                    <div class="lg:col-span-7">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-extrabold">GIM 3: TANGKAP TITIK MAKSIMUM!</span>
+                            <span class="text-xs font-bold text-slate-500">Uji Refleks & Konsep Hal. 184</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-800 mb-2">Tekan Tombol "TANGKAP!" Tepat Saat Misi Terjadi!</h3>
+                        <p class="text-xs sm:text-sm text-slate-600 mb-4">Perhatikan bola bergetar harmonis: Di <strong>titik setimbang ($y=0$)</strong> kecepatan & $E_k$ maksimum; di <strong>simpangan terjauh ($y=\pm A$)</strong> $E_p$ & percepatan maksimum!</p>
+                        
+                        <div class="h-64 w-full rounded-3xl bg-slate-900 overflow-hidden border-4 border-emerald-200 relative">
+                            <canvas id="canvasGame3"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-5 space-y-4 bg-emerald-50/70 p-5 rounded-3xl border-2 border-emerald-200 text-center">
+                        <div class="p-4 rounded-2xl bg-white border-2 border-emerald-300 shadow-sm">
+                            <div class="text-xs font-extrabold text-emerald-700 uppercase">INSTRUKSI MISI SAAT INI:</div>
+                            <div class="text-lg font-bold text-slate-900 mt-1" id="g3-mission-text">
+                                Tangkap saat KECEPATAN & ENERGI KINETIK MAKSIMUM!
+                            </div>
+                        </div>
+
+                        <div class="flex justify-around text-xs font-bold text-slate-600 bg-white/80 p-3 rounded-2xl">
+                            <div>Skor Ronde: <span class="text-emerald-700 text-base" id="g3-score">0</span></div>
+                            <div>Kombo: <span class="text-orange-600 text-base" id="g3-combo">0x</span></div>
+                        </div>
+
+                        <div id="g3-feedback" class="hidden p-3 rounded-2xl text-xs font-bold"></div>
+
+                        <button onclick="catchGame3()" class="btn-3d btn-3d-green w-full py-4 text-lg tracking-wide">
+                            <i class="fa-solid fa-hand-sparkles mr-2"></i> TANGKAP SEKARANG!
+                        </button>
+
+                        <button onclick="newMissionGame3()" class="btn-3d btn-3d-white w-full py-2 text-xs">
+                            Ganti Misi Berikutnya
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- MENU 5: KUIS INTERAKTIF (10 SOAL PG, 5 PILIHAN JAWABAN A - E)     -->
+        <!-- ================================================================= -->
+        <section id="sec-kuis" class="hidden space-y-6">
+            <div class="pixar-card p-6 sm:p-8">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-2 border-slate-100 pb-5 mb-6">
+                    <div>
+                        <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800">EVALUASI PEMAHAMAN SISWA</span>
+                        <h2 class="text-2xl sm:text-3xl font-bold text-slate-800 mt-1">Kuis Getaran Harmonis (10 Soal PG)</h2>
+                        <p class="text-sm text-slate-600">Pilih satu jawaban yang paling tepat (A, B, C, D, atau E) untuk setiap soal berikut.</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div id="quiz-final-score" class="hidden px-4 py-2 rounded-2xl bg-emerald-100 border-2 border-emerald-300 text-emerald-900 font-pixar font-bold text-base">
+                            Nilai: 0 / 100
+                        </div>
+                        <button onclick="resetQuiz10()" class="btn-3d btn-3d-white px-4 py-2.5 text-xs sm:text-sm">
+                            <i class="fa-solid fa-rotate-right mr-1"></i> Reset Kuis
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Kontainer 10 Soal PG -->
+                <div id="quiz10-container" class="space-y-6">
+                    <!-- Diisi oleh JavaScript -->
+                </div>
+
+                <!-- Tombol Selesai & Koreksi -->
+                <div class="mt-8 pt-5 border-t-2 border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div class="text-xs text-slate-500 font-semibold" id="quiz-progress-text">
+                        Terjawab: 0 dari 10 soal
+                    </div>
+                    <button onclick="gradeQuiz10()" class="btn-3d btn-3d-orange w-full sm:w-auto px-8 py-3.5 text-base flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-award"></i>
+                        <span>Kumpulkan & Lihat Nilai + Pembahasan</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- MENU 6: PENGEMBANG                                                -->
+        <!-- ================================================================= -->
+        <section id="sec-pengembang" class="hidden space-y-6">
+            <div class="pixar-card p-6 sm:p-10 max-w-3xl mx-auto text-center relative overflow-hidden">
+                <!-- Dekorasi Latar 3D -->
+                <div class="w-28 h-28 mx-auto rounded-full bg-gradient-to-tr from-purple-500 via-indigo-500 to-sky-400 p-1.5 shadow-xl mb-5 animate-float">
+                    <div class="w-full h-full rounded-full bg-white flex items-center justify-center text-4xl text-indigo-600">
+                        <i class="fa-solid fa-user-tie"></i>
+                    </div>
+                </div>
+
+                <span class="px-3.5 py-1 rounded-full text-xs font-extrabold bg-purple-100 text-purple-800 border border-purple-200">
+                    PROFIL PENGEMBANG MEDIA PEMBELAJARAN
+                </span>
+
+                <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-3">Dzikroh</h2>
+                <p class="text-base sm:text-lg font-bold text-indigo-700 mt-1">
+                    Pondok Pesantren Daar el-Qolam 3 Kampus Dza 'Izza
+                </p>
+
+                <div class="mt-6 p-5 rounded-3xl bg-slate-50 border-2 border-slate-200 text-left space-y-3 text-sm text-slate-700">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-chalkboard-user"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs text-slate-400 font-bold">MATA PELAJARAN & JENJANG</div>
+                            <div class="font-bold text-slate-800">Fisika • Kelas XI SMA (Getaran Harmonis Sederhana)</div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-school"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs text-slate-400 font-bold">INSTITUSI PENDIDIKAN</div>
+                            <div class="font-bold text-slate-800">Pondok Pesantren Daar el-Qolam 3 Kampus Dza 'Izza</div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-laptop-code"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs text-slate-400 font-bold">DESAIN MEDIA PEMBELAJARAN INTERAKTIF</div>
+                            <div class="font-bold text-slate-800">Website Responsif Multi-Perangkat dengan Visualisasi 3D Pixar Toy-Lab, 3 Gim Edukasi, & Evaluasi Mandiri</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-6">
+                    <button onclick="openMenu('panduan')" class="btn-3d btn-3d-blue px-6 py-3 text-sm">
+                        <i class="fa-solid fa-house mr-1"></i> Kembali ke Beranda Panduan
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-8 py-4 px-4 text-center text-xs font-semibold text-slate-500 border-t border-white/60 bg-white/40">
+        Media Pembelajaran Interaktif Fisika Kelas XI • Materi Getaran Harmonis • Dzikroh - Pondok Pesantren Daar el-Qolam 3 Kampus Dza 'Izza
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT: NAVIGASI, AUDIO TONE.JS, THREE.JS 3D LAB, 3 GIM, & KUIS   -->
+    <!-- ===================================================================== -->
+    <script>
+        // ===================================================================
+        // 1. SISTEM EFEK SUARA (TONE.JS - TANPA URL EKSTERNAL)
+        // ===================================================================
+        let soundEnabled = true;
+        let synth = null;
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                if (!synth) synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                if (Tone.context.state !== 'running') Tone.start();
+
+                if (type === 'click') {
+                    synth.triggerAttackRelease("C5", "32n");
+                } else if (type === 'success') {
+                    synth.triggerAttackRelease(["C5", "E5", "G5", "C6"], "16n");
+                } else if (type === 'error') {
+                    synth.triggerAttackRelease(["F3", "E3"], "16n");
+                }
+            } catch (e) { /* Abaikan jika audio belum diizinkan browser */ }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('sound-icon');
+            const label = document.getElementById('sound-label');
+            if (soundEnabled) {
+                icon.className = "fa-solid fa-volume-high text-orange-500";
+                label.textContent = "Suara: ON";
+                playSound('click');
+            } else {
+                icon.className = "fa-solid fa-volume-xmark text-slate-400";
+                label.textContent = "Suara: OFF";
+            }
+        }
+
+        // ===================================================================
+        // 2. NAVIGASI 6 MENU UTAMA
+        // ===================================================================
+        const menus = ['panduan', 'tujuan', 'materi', 'gim', 'kuis', 'pengembang'];
+
+        function openMenu(target) {
+            playSound('click');
+            menus.forEach(m => {
+                document.getElementById(`sec-${m}`).classList.add('hidden');
+                document.getElementById(`nav-${m}`).classList.remove('nav-pill-active');
+            });
+            document.getElementById(`sec-${target}`).classList.remove('hidden');
+            document.getElementById(`nav-${target}`).classList.add('nav-pill-active');
+
+            if (target === 'materi' && !document.getElementById('view-materi-lab3d').classList.contains('hidden')) {
+                resizeThreeLab();
+            }
+            if (target === 'gim') {
+                resizeAllGameCanvases();
+            }
+            if (window.MathJax) MathJax.typesetPromise();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function switchMateriView(view) {
+            playSound('click');
+            const btnRing = document.getElementById('sub-btn-ringkasan');
+            const btnLab = document.getElementById('sub-btn-lab3d');
+            const vRing = document.getElementById('view-materi-ringkasan');
+            const vLab = document.getElementById('view-materi-lab3d');
+
+            if (view === 'ringkasan') {
+                vRing.classList.remove('hidden');
+                vLab.classList.add('hidden');
+                btnRing.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-blue-900 shadow";
+                btnLab.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white hover:bg-white/10";
+            } else {
+                vRing.classList.add('hidden');
+                vLab.classList.remove('hidden');
+                btnLab.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-blue-900 shadow";
+                btnRing.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white hover:bg-white/10";
+                setTimeout(resizeThreeLab, 50);
+            }
+            if (window.MathJax) MathJax.typesetPromise();
+        }
+
+        // ===================================================================
+        // 3. LABORATORIUM SIMULASI 3D PIXAR (THREE.JS)
+        // ===================================================================
+        let scene, camera, renderer;
+        let springGroup, pendulumGroup, springCoilMesh, springBlockMesh, pendulumRodMesh, pendulumBobMesh;
+        let isDragging3D = false, prevMouseX = 0, prevMouseY = 0, camAngleY = 0.3, camAngleX = 0.2;
+
+        const labState = {
+            mode: 'spring',
+            playing: true,
+            time: 0,
+            m: 1.0,
+            k: 40,
+            l: 1.0,
+            g: 9.8,
+            a: 0.4
+        };
+
+        function initThreeLab() {
+            const container = document.getElementById('three-container');
+            if (!container) return;
+
+            scene = new THREE.Scene();
+
+            const width = container.clientWidth || 500;
+            const height = container.clientHeight || 350;
+            camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
+            updateCameraPosition();
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            container.appendChild(renderer.domElement);
+
+            // Pencahayaan hangat khas animasi 3D Pixar
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.9);
+            dirLight.position.set(5, 8, 6);
+            dirLight.castShadow = true;
+            scene.add(dirLight);
+
+            const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.4);
+            rimLight.position.set(-5, 3, -5);
+            scene.add(rimLight);
+
+            // Lantai Studio Mainan 3D
+            const floorGeo = new THREE.CylinderGeometry(3.2, 3.4, 0.25, 32);
+            const floorMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4, metalness: 0.1 });
+            const floor = new THREE.Mesh(floorGeo, floorMat);
+            floor.position.y = -2.2;
+            floor.receiveShadow = true;
+            scene.add(floor);
+
+            // --- GRUP 1: SISTEM PEGAS 3D ---
+            springGroup = new THREE.Group();
+            // Penyangga atas
+            const topBeam = new THREE.Mesh(
+                new THREE.BoxGeometry(2.4, 0.22, 0.8),
+                new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.3 })
+            );
+            topBeam.position.y = 2.0;
+            springGroup.add(topBeam);
+
+            // Kumparan Pegas (Silinder elastis yang diskalakan)
+            springCoilMesh = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.22, 0.22, 1.0, 20, 12, true),
+                new THREE.MeshStandardMaterial({ color: 0x3b82f6, wireframe: true, emissive: 0x1d4ed8, emissiveIntensity: 0.2 })
+            );
+            springGroup.add(springCoilMesh);
+
+            // Kubus Beban 3D Empuk
+            springBlockMesh = new THREE.Mesh(
+                new THREE.BoxGeometry(0.85, 0.85, 0.85),
+                new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.25, metalness: 0.1 })
+            );
+            springBlockMesh.castShadow = true;
+            springGroup.add(springBlockMesh);
+
+            // Garis Cincin Titik Setimbang
+            const eqRing = new THREE.Mesh(
+                new THREE.TorusGeometry(0.65, 0.02, 8, 32),
+                new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+            );
+            eqRing.rotation.x = Math.PI / 2;
+            eqRing.position.y = -0.2;
+            springGroup.add(eqRing);
+
+            scene.add(springGroup);
+
+            // --- GRUP 2: BANDUL MATEMATIS 3D ---
+            pendulumGroup = new THREE.Group();
+            pendulumGroup.visible = false;
+
+            const pivotBeam = new THREE.Mesh(
+                new THREE.BoxGeometry(2.2, 0.2, 0.6),
+                new THREE.MeshStandardMaterial({ color: 0x8b5cf6, roughness: 0.3 })
+            );
+            pivotBeam.position.y = 2.0;
+            pendulumGroup.add(pivotBeam);
+
+            // Pivot Poros Ayunan
+            const pivotJoint = new THREE.Group();
+            pivotJoint.position.y = 1.9;
+            pendulumGroup.add(pivotJoint);
+
+            pendulumRodMesh = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.03, 0.03, 2.2, 12),
+                new THREE.MeshStandardMaterial({ color: 0x475569 })
+            );
+            pendulumRodMesh.position.y = -1.1;
+            pivotJoint.add(pendulumRodMesh);
+
+            pendulumBobMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(0.38, 32, 32),
+                new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.2, metalness: 0.15 })
+            );
+            pendulumBobMesh.position.y = -2.2;
+            pivotJoint.add(pendulumBobMesh);
+            pendulumGroup.userData.joint = pivotJoint;
+
+            scene.add(pendulumGroup);
+
+            // Kontrol Rotasi Kamera Mouse & Touch
+            const dom = renderer.domElement;
+            dom.addEventListener('mousedown', e => { isDragging3D = true; prevMouseX = e.clientX; prevMouseY = e.clientY; });
+            window.addEventListener('mouseup', () => isDragging3D = false);
+            window.addEventListener('mousemove', e => {
+                if (!isDragging3D) return;
+                camAngleY -= (e.clientX - prevMouseX) * 0.01;
+                camAngleX = Math.max(-0.5, Math.min(0.8, camAngleX + (e.clientY - prevMouseY) * 0.01));
+                prevMouseX = e.clientX; prevMouseY = e.clientY;
+                updateCameraPosition();
+            });
+
+            dom.addEventListener('touchstart', e => {
+                if (e.touches.length === 1) {
+                    isDragging3D = true; prevMouseX = e.touches[0].clientX; prevMouseY = e.touches[0].clientY;
+                }
+            }, { passive: true });
+            window.addEventListener('touchend', () => isDragging3D = false);
+            dom.addEventListener('touchmove', e => {
+                if (!isDragging3D || e.touches.length !== 1) return;
+                camAngleY -= (e.touches[0].clientX - prevMouseX) * 0.012;
+                camAngleX = Math.max(-0.5, Math.min(0.8, camAngleX + (e.touches[0].clientY - prevMouseY) * 0.012));
+                prevMouseX = e.touches[0].clientX; prevMouseY = e.touches[0].clientY;
+                updateCameraPosition();
+            }, { passive: true });
+        }
+
+        function updateCameraPosition() {
+            if (!camera) return;
+            const radius = 6.2;
+            camera.position.x = radius * Math.sin(camAngleY) * Math.cos(camAngleX);
+            camera.position.y = radius * Math.sin(camAngleX);
+            camera.position.z = radius * Math.cos(camAngleY) * Math.cos(camAngleX);
+            camera.lookAt(0, 0, 0);
+        }
+
+        function resizeThreeLab() {
+            const container = document.getElementById('three-container');
+            if (!container || !renderer || !camera) return;
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            if (w === 0 || h === 0) return;
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+        }
+        window.addEventListener('resize', () => {
+            resizeThreeLab();
+            resizeAllGameCanvases();
+        });
+
+        function setLabMode(mode) {
+            playSound('click');
+            labState.mode = mode;
+            labState.time = 0;
+
+            const btnS = document.getElementById('lab-btn-spring');
+            const btnP = document.getElementById('lab-btn-pendulum');
+            const ctrlS = document.getElementById('lab-ctrl-spring');
+            const ctrlP = document.getElementById('lab-ctrl-pendulum');
+
+            if (mode === 'spring') {
+                springGroup.visible = true;
+                pendulumGroup.visible = false;
+                ctrlS.classList.remove('hidden');
+                ctrlP.classList.add('hidden');
+                btnS.className = "px-3 py-1 rounded-xl text-xs font-bold bg-white text-blue-700 shadow";
+                btnP.className = "px-3 py-1 rounded-xl text-xs font-bold bg-blue-700/50 text-white hover:bg-blue-700";
+                document.getElementById('lab3d-title').textContent = "Studio 3D: Sistem Pegas-Massa";
+            } else {
+                springGroup.visible = false;
+                pendulumGroup.visible = true;
+                ctrlS.classList.add('hidden');
+                ctrlP.classList.remove('hidden');
+                btnP.className = "px-3 py-1 rounded-xl text-xs font-bold bg-white text-blue-700 shadow";
+                btnS.className = "px-3 py-1 rounded-xl text-xs font-bold bg-blue-700/50 text-white hover:bg-blue-700";
+                document.getElementById('lab3d-title').textContent = "Studio 3D: Bandul Matematis";
+            }
+        }
+
+        function toggleLabPlay() {
+            playSound('click');
+            labState.playing = !labState.playing;
+            const btn = document.getElementById('btn-lab-play');
+            btn.innerHTML = labState.playing ? `<i class="fa-solid fa-pause mr-1"></i> Jeda` : `<i class="fa-solid fa-play mr-1"></i> Lanjut`;
+        }
+
+        function resetLab() {
+            playSound('click');
+            labState.time = 0;
+        }
+
+        // Listener Slider Lab 3D
+        document.getElementById('in-m').addEventListener('input', e => {
+            labState.m = parseFloat(e.target.value);
+            document.getElementById('lbl-m').textContent = `${labState.m.toFixed(1)} kg`;
+            const s = 0.75 + labState.m * 0.12;
+            springBlockMesh.scale.set(s, s, s);
+        });
+        document.getElementById('in-k').addEventListener('input', e => {
+            labState.k = parseFloat(e.target.value);
+            document.getElementById('lbl-k').textContent = `${labState.k} N/m`;
+        });
+        document.getElementById('in-l').addEventListener('input', e => {
+            labState.l = parseFloat(e.target.value);
+            document.getElementById('lbl-l').textContent = `${labState.l.toFixed(1)} m`;
+        });
+        document.getElementById('in-g').addEventListener('input', e => {
+            labState.g = parseFloat(e.target.value);
+            document.getElementById('lbl-g').textContent = `${labState.g.toFixed(1)} m/s²`;
+        });
+        document.getElementById('in-a').addEventListener('input', e => {
+            labState.a = parseFloat(e.target.value);
+            document.getElementById('lbl-a').textContent = `${labState.a.toFixed(2)} m`;
+        });
+
+        function updateThreeLab(dt) {
+            if (!renderer || !scene || !camera) return;
+
+            let T, f, omega;
+            if (labState.mode === 'spring') {
+                T = 2 * Math.PI * Math.sqrt(labState.m / labState.k);
+            } else {
+                T = 2 * Math.PI * Math.sqrt(labState.l / labState.g);
+            }
+            f = 1 / T;
+            omega = 2 * Math.PI * f;
+
+            if (labState.playing) labState.time += dt;
+
+            const y = labState.a * Math.sin(omega * labState.time);
+            const kEff = labState.mode === 'spring' ? labState.k : (1.0 * omega * omega);
+            const Em = 0.5 * kEff * labState.a * labState.a;
+            const Ep = 0.5 * kEff * y * y;
+            const Ek = Math.max(0, Em - Ep);
+
+            // Update UI Lab
+            document.getElementById('read-T').textContent = `${T.toFixed(2)} s`;
+            document.getElementById('read-f').textContent = `${f.toFixed(2)} Hz`;
+            document.getElementById('lab-time').textContent = labState.time.toFixed(2);
+            document.getElementById('lab-cycles').textContent = (labState.time / T).toFixed(2);
+            document.getElementById('lab-energy-total').textContent = `Em = ${Em.toFixed(2)} J`;
+            document.getElementById('val-ep').textContent = `${Ep.toFixed(2)} J`;
+            document.getElementById('val-ek').textContent = `${Ek.toFixed(2)} J`;
+
+            const pctEp = Em > 0 ? (Ep / Em) * 100 : 0;
+            const pctEk = Em > 0 ? (Ek / Em) * 100 : 0;
+            document.getElementById('bar-ep').style.width = `${pctEp}%`;
+            document.getElementById('bar-ek').style.width = `${pctEk}%`;
+
+            // Update Posisi Objek 3D
+            if (labState.mode === 'spring') {
+                const eqY = -0.2;
+                const blockY = eqY + y * 1.8;
+                springBlockMesh.position.y = blockY;
+                const topY = 1.9;
+                const len = Math.max(0.3, topY - (blockY + 0.4));
+                springCoilMesh.scale.y = len;
+                springCoilMesh.position.y = topY - len / 2;
+            } else {
+                const visualL = 1.2 + (labState.l * 0.7);
+                pendulumRodMesh.scale.y = visualL / 2.2;
+                pendulumRodMesh.position.y = -visualL / 2;
+                pendulumBobMesh.position.y = -visualL;
+                pendulumGroup.userData.joint.rotation.z = y * 0.9;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // ===================================================================
+        // 4. LOGIKA 3 GIM EDUKASI INTERAKTIF
+        // ===================================================================
+        let totalStars = 0;
+        function addStars(n) {
+            totalStars += n;
+            document.getElementById('total-game-stars').textContent = `${totalStars} ⭐`;
+        }
+
+        function selectGame(num) {
+            playSound('click');
+            [1, 2, 3].forEach(i => {
+                document.getElementById(`game-panel-${i}`).classList.add('hidden');
+                const tab = document.getElementById(`tab-game-${i}`);
+                tab.className = "p-3.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-bold text-left border-2 border-white/20 transition-all";
+            });
+            document.getElementById(`game-panel-${num}`).classList.remove('hidden');
+            const activeTab = document.getElementById(`tab-game-${num}`);
+            activeTab.className = "p-3.5 rounded-2xl bg-white text-emerald-950 font-bold text-left shadow-md border-2 border-amber-300 transition-all";
+            setTimeout(resizeAllGameCanvases, 40);
+        }
+
+        function resizeAllGameCanvases() {
+            ['canvasGame1', 'canvasGame2', 'canvasGame3'].forEach(id => {
+                const c = document.getElementById(id);
+                if (!c || !c.parentElement) return;
+                const rect = c.parentElement.getBoundingClientRect();
+                if (rect.width === 0) return;
+                const dpr = window.devicePixelRatio || 1;
+                c.width = rect.width * dpr;
+                c.height = rect.height * dpr;
+                c.getContext('2d').scale(dpr, dpr);
+            });
+        }
+
+        // --- GIM 1: PENYETEL PEGAS AJAIB ---
+        const g1 = { targetF: 1.50, m: 1.0, k: 40, t: 0 };
+        function newLevelGame1() {
+            playSound('click');
+            // Pilih kombinasi m & k yang valid agar pasti bisa dicapai siswa
+            const validM = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0];
+            const validK = [20, 30, 40, 50, 60, 80, 90, 100, 120, 150, 160];
+            const rm = validM[Math.floor(Math.random() * validM.length)];
+            const rk = validK[Math.floor(Math.random() * validK.length)];
+            g1.targetF = (1 / (2 * Math.PI)) * Math.sqrt(rk / rm);
+            document.getElementById('g1-target-f').textContent = `${g1.targetF.toFixed(2)} Hz`;
+            document.getElementById('g1-feedback').classList.add('hidden');
+        }
+        document.getElementById('g1-in-m').addEventListener('input', e => {
+            g1.m = parseFloat(e.target.value);
+            document.getElementById('g1-lbl-m').textContent = `${g1.m.toFixed(1)} kg`;
+            updateG1Readout();
+        });
+        document.getElementById('g1-in-k').addEventListener('input', e => {
+            g1.k = parseFloat(e.target.value);
+            document.getElementById('g1-lbl-k').textContent = `${g1.k} N/m`;
+            updateG1Readout();
+        });
+        function updateG1Readout() {
+            const f = (1 / (2 * Math.PI)) * Math.sqrt(g1.k / g1.m);
+            document.getElementById('g1-current-f').textContent = `${f.toFixed(2)} Hz`;
+        }
+        function checkGame1() {
+            const curF = (1 / (2 * Math.PI)) * Math.sqrt(g1.k / g1.m);
+            const diff = Math.abs(curF - g1.targetF);
+            const fb = document.getElementById('g1-feedback');
+            fb.classList.remove('hidden');
+            if (diff <= 0.08) {
+                playSound('success');
+                addStars(10);
+                fb.className = "p-3 rounded-2xl text-xs font-bold text-center bg-emerald-100 text-emerald-900 border border-emerald-300";
+                fb.innerHTML = `🎉 BERHASIL (+10 ⭐)! Frekuensimu (${curF.toFixed(2)} Hz) beresonansi sempurna dengan target!`;
+            } else {
+                playSound('error');
+                fb.className = "p-3 rounded-2xl text-xs font-bold text-center bg-rose-100 text-rose-900 border border-rose-300";
+                fb.innerHTML = curF < g1.targetF
+                    ? `Terlalu lambat (${curF.toFixed(2)} Hz)! Perbesar konstanta pegas (k) atau perkecil massa (m).`
+                    : `Terlalu cepat (${curF.toFixed(2)} Hz)! Perkecil konstanta pegas (k) atau perbesar massa (m).`;
+            }
+        }
+
+        function drawGame1(dt) {
+            const c = document.getElementById('canvasGame1');
+            if (!c || c.offsetParent === null) return;
+            const ctx = c.getContext('2d');
+            const w = c.parentElement.clientWidth;
+            const h = c.parentElement.clientHeight;
+            g1.t += dt;
+
+            ctx.clearRect(0, 0, w, h);
+
+            const drawSpringUnit = (x, freq, color, label) => {
+                const yEq = h * 0.52;
+                const y = yEq + Math.sin(2 * Math.PI * freq * g1.t) * 50;
+                // Penyangga
+                ctx.fillStyle = '#94a3b8';
+                ctx.fillRect(x - 35, 16, 70, 8);
+                // Pegas
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(x, 24);
+                const coils = 10;
+                const step = (y - 44) / coils;
+                for (let i = 1; i < coils; i++) {
+                    ctx.lineTo(x + (i % 2 === 0 ? -14 : 14), 24 + i * step);
+                }
+                ctx.lineTo(x, y - 20);
+                ctx.stroke();
+                // Balok
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.roundRect(x - 24, y - 20, 48, 40, 10);
+                ctx.fill();
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 11px Nunito';
+                ctx.textAlign = 'center';
+                ctx.fillText(label, x, y + 4);
+            };
+
+            const curF = (1 / (2 * Math.PI)) * Math.sqrt(g1.k / g1.m);
+            drawSpringUnit(w * 0.32, g1.targetF, '#f59e0b', 'TARGET');
+            drawSpringUnit(w * 0.68, curF, '#3b82f6', 'KAMU');
+        }
+
+        // --- GIM 2: MISI BANDUL PLANET ---
+        const planets = [
+            { name: "Bulan", g: 1.62 },
+            { name: "Mars", g: 3.72 },
+            { name: "Bumi", g: 9.80 },
+            { name: "Neptunus", g: 11.15 },
+            { name: "Jupiter", g: 24.79 }
+        ];
+        const g2 = { planet: planets[1], targetT: 2.0, l: 1.0, t: 0 };
+
+        function newLevelGame2() {
+            playSound('click');
+            g2.planet = planets[Math.floor(Math.random() * planets.length)];
+            // Pilih panjang tali target antara 0.3m - 2.5m
+            const targetL = (Math.floor(Math.random() * 20) + 4) * 0.1;
+            g2.targetT = 2 * Math.PI * Math.sqrt(targetL / g2.planet.g);
+            document.getElementById('g2-planet-name').textContent = `${g2.planet.name} (g=${g2.planet.g})`;
+            document.getElementById('g2-target-T').textContent = `${g2.targetT.toFixed(2)} s`;
+            document.getElementById('g2-feedback').classList.add('hidden');
+            updateG2Readout();
+        }
+        document.getElementById('g2-in-l').addEventListener('input', e => {
+            g2.l = parseFloat(e.target.value);
+            document.getElementById('g2-lbl-l').textContent = `${g2.l.toFixed(2)} m`;
+            updateG2Readout();
+        });
+        function updateG2Readout() {
+            const curT = 2 * Math.PI * Math.sqrt(g2.l / g2.planet.g);
+            document.getElementById('g2-current-T').textContent = `${curT.toFixed(2)} s`;
+        }
+        function checkGame2() {
+            const curT = 2 * Math.PI * Math.sqrt(g2.l / g2.planet.g);
+            const fb = document.getElementById('g2-feedback');
+            fb.classList.remove('hidden');
+            if (Math.abs(curT - g2.targetT) <= 0.12) {
+                playSound('success');
+                addStars(10);
+                fb.className = "p-3 rounded-2xl text-xs font-bold text-center bg-emerald-100 text-emerald-900 border border-emerald-300";
+                fb.innerHTML = `🚀 MISI SUKSES (+10 ⭐)! Panjang tali ${g2.l.toFixed(2)} m menghasilkan periode ${curT.toFixed(2)} s di ${g2.planet.name}!`;
+            } else {
+                playSound('error');
+                fb.className = "p-3 rounded-2xl text-xs font-bold text-center bg-rose-100 text-rose-900 border border-rose-300";
+                fb.innerHTML = curT < g2.targetT
+                    ? `Periode terlalu kecil (${curT.toFixed(2)} s)! Perpanjang tali bandul (l).`
+                    : `Periode terlalu besar (${curT.toFixed(2)} s)! Perpendek tali bandul (l).`;
+            }
+        }
+
+        function drawGame2(dt) {
+            const c = document.getElementById('canvasGame2');
+            if (!c || c.offsetParent === null) return;
+            const ctx = c.getContext('2d');
+            const w = c.parentElement.clientWidth;
+            const h = c.parentElement.clientHeight;
+            g2.t += dt;
+
+            ctx.clearRect(0, 0, w, h);
+
+            // Bintang latar
+            ctx.fillStyle = 'rgba(255,255,255,0.4)';
+            for (let i = 1; i <= 15; i++) {
+                ctx.beginPath();
+                ctx.arc((i * 53) % w, (i * 29) % (h - 30), 1.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            const curT = 2 * Math.PI * Math.sqrt(g2.l / g2.planet.g);
+            const theta = 0.38 * Math.cos((2 * Math.PI / curT) * g2.t);
+            const px = w / 2;
+            const py = 25;
+            const lenPx = 45 + g2.l * 52;
+            const bx = px + lenPx * Math.sin(theta);
+            const by = py + lenPx * Math.cos(theta);
+
+            // Tali
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(bx, by); ctx.stroke();
+
+            // Bola Astronot Bandul
+            ctx.fillStyle = '#a855f7';
+            ctx.beginPath(); ctx.arc(bx, by, 18, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#f3e8ff'; ctx.lineWidth = 2; ctx.stroke();
+        }
+
+        // --- GIM 3: TANGKAP TITIK MAKSIMUM ---
+        const missionsG3 = [
+            { type: 'eq', text: "Tangkap saat KECEPATAN & ENERGI KINETIK MAKSIMUM (Titik Setimbang y = 0)!" },
+            { type: 'amp', text: "Tangkap saat ENERGI POTENSIAL & PERCEPATAN MAKSIMUM (Simpangan Terjauh y = ±A)!" }
+        ];
+        const g3 = { mission: missionsG3[0], phase: 0, score: 0, combo: 0 };
+
+        function newMissionGame3() {
+            playSound('click');
+            g3.mission = missionsG3[Math.floor(Math.random() * missionsG3.length)];
+            document.getElementById('g3-mission-text').textContent = g3.mission.text;
+            document.getElementById('g3-feedback').classList.add('hidden');
+        }
+
+        function catchGame3() {
+            const normPos = Math.sin(g3.phase); // -1 sampai +1
+            const absPos = Math.abs(normPos);
+            const fb = document.getElementById('g3-feedback');
+            fb.classList.remove('hidden');
+
+            let hit = false;
+            if (g3.mission.type === 'eq' && absPos <= 0.28) hit = true;
+            if (g3.mission.type === 'amp' && absPos >= 0.85) hit = true;
+
+            if (hit) {
+                playSound('success');
+                g3.combo += 1;
+                g3.score += 10 * g3.combo;
+                addStars(5);
+                fb.className = "p-3 rounded-2xl text-xs font-bold bg-emerald-100 text-emerald-900 border border-emerald-300";
+                fb.textContent = `⚡ TEPAT SEKALI (+5 ⭐)! Kombo ${g3.combo}x!`;
+                newMissionGame3();
+                fb.classList.remove('hidden');
+            } else {
+                playSound('error');
+                g3.combo = 0;
+                fb.className = "p-3 rounded-2xl text-xs font-bold bg-rose-100 text-rose-900 border border-rose-300";
+                fb.textContent = g3.mission.type === 'eq'
+                    ? "❌ Melenceng! Tunggu bola tepat melewati garis tengah kuning (y = 0)."
+                    : "❌ Melenceng! Tunggu bola menyentuh garis batas kiri/kanan (±A).";
+            }
+            document.getElementById('g3-score').textContent = g3.score;
+            document.getElementById('g3-combo').textContent = `${g3.combo}x`;
+        }
+
+        function drawGame3(dt) {
+            const c = document.getElementById('canvasGame3');
+            if (!c || c.offsetParent === null) return;
+            const ctx = c.getContext('2d');
+            const w = c.parentElement.clientWidth;
+            const h = c.parentElement.clientHeight;
+            g3.phase += dt * 2.4;
+
+            ctx.clearRect(0, 0, w, h);
+
+            const cx = w / 2;
+            const cy = h / 2;
+            const amp = w * 0.35;
+
+            // Zona Batas -A dan +A
+            ctx.strokeStyle = '#a855f7';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath(); ctx.moveTo(cx - amp, 30); ctx.lineTo(cx - amp, h - 30); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(cx + amp, 30); ctx.lineTo(cx + amp, h - 30); ctx.stroke();
+
+            // Zona Titik Setimbang y = 0
+            ctx.strokeStyle = '#fbbf24';
+            ctx.beginPath(); ctx.moveTo(cx, 25); ctx.lineTo(cx, h - 25); ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = 'bold 11px Nunito';
+            ctx.textAlign = 'center';
+            ctx.fillText('-A (Ep Maks)', cx - amp, 22);
+            ctx.fillText('y = 0 (Ek & v Maks)', cx, 20);
+            ctx.fillText('+A (Ep Maks)', cx + amp, 22);
+
+            // Bola Bergetar
+            const bx = cx + Math.sin(g3.phase) * amp;
+            ctx.fillStyle = '#10b981';
+            ctx.beginPath(); ctx.arc(bx, cy, 22, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.stroke();
+        }
+
+        // ===================================================================
+        // 5. KUIS 10 SOAL PILIHAN GANDA (5 OPSI A - E) DARI MATERI BAB 8
+        // ===================================================================
+        const quiz10Data = [
+            {
+                q: "Gerak harmonik sederhana didefinisikan sebagai ...",
+                options: [
+                    "Gerak lurus berubah beraturan dengan percepatan konstan",
+                    "Gerak bolak-balik suatu benda secara periodik di sekitar titik seimbang",
+                    "Gerak melingkar beraturan dengan kecepatan sudut yang terus bertambah",
+                    "Gerak jatuh bebas yang hanya dipengaruhi gaya gravitasi bumi",
+                    "Gerak gelombang yang merambat tanpa memerlukan medium perantara"
+                ],
+                ans: 1,
+                exp: "Sesuai halaman 183 Bab 8: Getaran harmonik adalah gerak bolak-balik di sekitar titik seimbang."
+            },
+            {
+                q: "Sebuah partikel bergetar harmonis dengan persamaan simpangan $y = 4 \\sin 0,1t$ cm dengan $t$ dalam sekon. Besar percepatan gerak partikel pada saat $t = 5\\pi$ sekon adalah ... (Soal Standar SBMPTN hal. 188)",
+                options: [
+                    "$-0,04\\text{ cm/s}^2$",
+                    "$-0,4\\text{ cm/s}^2$",
+                    "$0,04\\text{ cm/s}^2$",
+                    "$0,4\\text{ cm/s}^2$",
+                    "$4,0\\text{ cm/s}^2$"
+                ],
+                ans: 0,
+                exp: "Dari $y = 4\\sin(0,1t)$, diperoleh $A = 4\\text{ cm}$ dan $\\omega = 0,1\\text{ rad/s}$. Persamaan percepatan $a = -\\omega^2 A \\sin(\\omega t) = -(0,1)^2(4)\\sin(0,1 \\times 5\\pi) = -0,04\\sin(0,5\\pi) = -0,04(1) = -0,04\\text{ cm/s}^2$."
+            },
+            {
+                q: "Bila pada simpangan $y = 5\\text{ cm}$ percepatan getaran selaras adalah $a = -5\\text{ cm/s}^2$, maka pada simpangan $y = 10\\text{ cm}$ percepatannya dalam $\\text{cm/s}^2$ adalah ... (Soal Standar UTBK hal. 202)",
+                options: [
+                    "$-25$",
+                    "$-20$",
+                    "$-10$",
+                    "$-2,5$",
+                    "$-1,25$"
+                ],
+                ans: 2,
+                exp: "Percepatan getaran harmonis memenuhi $a = -\\omega^2 y$, sehingga percepatan berbanding lurus dengan simpangan ($a_1/a_2 = y_1/y_2$). Maka $-5 / a_2 = 5 / 10 \\Rightarrow a_2 = -10\\text{ cm/s}^2$."
+            },
+            {
+                q: "Sebuah benda bermassa $0,1\\text{ kg}$ bergerak harmonis sederhana dengan amplitudo $0,1\\text{ m}$ dan periode $0,2\\text{ s}$. Gaya pemulih maksimum yang bekerja pada sistem mendekati ... (Soal SBMPTN hal. 202)",
+                options: [
+                    "$1,0\\text{ N}$",
+                    "$5,5\\text{ N}$",
+                    "$7,8\\text{ N}$",
+                    "$9,9\\text{ N}$",
+                    "$12,4\\text{ N}$"
+                ],
+                ans: 3,
+                exp: "$F_{\\text{maks}} = m\\omega^2 A = m (\\frac{2\\pi}{T})^2 A = 0,1 \\times (\\frac{2\\pi}{0,2})^2 \\times 0,1 = 0,01 \\times (10\\pi)^2 = \\pi^2 \\approx 9,87\\text{ N} \\approx 9,9\\text{ N}$."
+            },
+            {
+                q: "Ketika benda yang bergetar harmonis berada tepat di titik setimbang ($y = 0$), pernyataan berikut yang BENAR adalah ...",
+                options: [
+                    "Kecepatan benda nol ($v = 0$) dan energi potensialnya maksimum",
+                    "Percepatan benda maksimum dan energi kinetiknya minimum",
+                    "Simpangan maksimum ($y = A$) dan energi mekanik bernilai nol",
+                    "Kecepatan maksimum ($v_{\\text{maks}} = \\omega A$) dan energi potensial nol ($E_p = 0$)",
+                    "Energi potensial sama dengan energi kinetik ($E_p = E_k$)"
+                ],
+                ans: 3,
+                exp: "Sesuai catatan halaman 184: Pada titik setimbang ($y = 0$), energi potensial minimum ($E_p = 0$), kecepatan maksimum ($v_{\\text{maks}} = \\omega A$), energi kinetik maksimum, dan percepatan nol ($a = 0$)."
+            },
+            {
+                q: "Sebuah pegas dengan konstanta $k = 200\\text{ N/m}$ digantungi beban bermassa $2\\text{ kg}$ sehingga bergetar harmonis. Periode getaran pegas tersebut adalah ...",
+                options: [
+                    "$0,1\\pi\\text{ s}$",
+                    "$0,2\\pi\\text{ s}$",
+                    "$0,5\\pi\\text{ s}$",
+                    "$2\\pi\\text{ s}$",
+                    "$10\\pi\\text{ s}$"
+                ],
+                ans: 1,
+                exp: "Menggunakan rumus periode pegas $T = 2\\pi\\sqrt{\\frac{m}{k}} = 2\\pi\\sqrt{\\frac{2}{200}} = 2\\pi\\sqrt{\\frac{1}{100}} = 2\\pi (0,1) = 0,2\\pi\\text{ s}$."
+            },
+            {
+                q: "Sebuah ayunan bandul sederhana memiliki panjang tali $l$ dan berayun dengan sudut simpangan kecil di tempat berpercepatan gravitasi $g$. Jika panjang tali diperbesar menjadi $4$ kali semula, maka frekuensi ayunannya menjadi ...",
+                options: [
+                    "$4$ kali frekuensi semula",
+                    "$2$ kali frekuensi semula",
+                    "Tetap sama seperti semula",
+                    "$\\frac{1}{2}$ kali frekuensi semula",
+                    "$\\frac{1}{4}$ kali frekuensi semula"
+                ],
+                ans: 3,
+                exp: "Frekuensi bandul adalah $f = \\frac{1}{2\\pi}\\sqrt{\\frac{g}{l}}$ ($f \\propto \\frac{1}{\\sqrt{l}}$). Jika $l' = 4l$, maka $f' = \\frac{1}{\\sqrt{4}} f = \\frac{1}{2} f$."
+            },
+            {
+                q: "Seorang siswa melakukan eksperimen menentukan percepatan gravitasi ($g$) di permukaan Bumi menggunakan bandul panjang $L$ dengan periode $T$. Jika eksperimen dilakukan di planet X dengan panjang bandul $\\frac{1}{2}L$ dan terukur periode yang sama ($T_x = T$), maka rasio percepatan gravitasi planet X dan Bumi ($g_x : g_B$) adalah ... (Soal SBMPTN hal. 202)",
+                options: [
+                    "$1 : 2$",
+                    "$1 : \\sqrt{2}$",
+                    "$2 : 1$",
+                    "$\\sqrt{2} : 1$",
+                    "$1 : 1$"
+                ],
+                ans: 0,
+                exp: "$T_x = T_B \\Rightarrow 2\\pi\\sqrt{\\frac{l_x}{g_x}} = 2\\pi\\sqrt{\\frac{l_B}{g_B}} \\Rightarrow \\frac{0,5 L}{g_x} = \\frac{L}{g_B} \\Rightarrow \\frac{g_x}{g_B} = 0,5 = 1 : 2$."
+            },
+            {
+                q: "Sebuah pegas bergetar harmonis dengan amplitudo $A$. Pada saat simpangannya sebesar $y = \\frac{1}{2}A$, perbandingan antara energi potensial ($E_p$) dan energi kinetik ($E_k$) getaran tersebut adalah ...",
+                options: [
+                    "$1 : 1$",
+                    "$1 : 2$",
+                    "$1 : 3$",
+                    "$3 : 1$",
+                    "$1 : 4$"
+                ],
+                ans: 2,
+                exp: "$E_p = \\frac{1}{2}ky^2 = \\frac{1}{2}k(\\frac{1}{2}A)^2 = \\frac{1}{4} E_m$. Karena $E_k = E_m - E_p = \\frac{3}{4} E_m$, maka perbandingan $E_p : E_k = \\frac{1}{4} : \\frac{3}{4} = 1 : 3$."
+            },
+            {
+                q: "Pada getaran harmonis sederhana sistem pegas-massa, jika massa beban diperbesar $9$ kali semula dan konstanta pegas tetap, maka perbandingan periode awal dan periode akhir ($T_1 : T_2$) adalah ...",
+                options: [
+                    "$1 : 9$",
+                    "$9 : 1$",
+                    "$1 : 3$",
+                    "$3 : 1$",
+                    "$1 : \\sqrt{3}$"
+                ],
+                ans: 2,
+                exp: "Karena $T = 2\\pi\\sqrt{\\frac{m}{k}}$, maka $\\frac{T_1}{T_2} = \\sqrt{\\frac{m_1}{m_2}} = \\sqrt{\\frac{m}{9m}} = \\frac{1}{3}$, sehingga $T_1 : T_2 = 1 : 3$."
+            }
+        ];
+
+        const optionLetters = ['A', 'B', 'C', 'D', 'E'];
+
+        function renderQuiz10() {
+            const container = document.getElementById('quiz10-container');
+            container.innerHTML = quiz10Data.map((item, idx) => `
+                <div class="p-5 sm:p-6 rounded-3xl bg-slate-50/80 border-2 border-slate-200" id="q10-card-${idx}">
+                    <div class="flex items-start gap-3 mb-4">
+                        <span class="w-8 h-8 rounded-xl bg-blue-600 text-white font-pixar font-bold text-sm flex items-center justify-center shrink-0 mt-0.5 shadow">${idx + 1}</span>
+                        <div class="font-bold text-slate-800 text-sm sm:text-base leading-relaxed">${item.q}</div>
+                    </div>
+                    <div class="space-y-2.5 sm:pl-11">
+                        ${item.options.map((opt, oIdx) => `
+                            <label class="flex items-center gap-3 p-3 rounded-2xl bg-white border-2 border-slate-200 hover:border-blue-400 cursor-pointer transition-all" id="q10-lbl-${idx}-${oIdx}">
+                                <input type="radio" name="q10-${idx}" value="${oIdx}" onchange="updateQuizProgress()" class="w-4 h-4 text-blue-600">
+                                <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0">${optionLetters[oIdx]}</span>
+                                <span class="text-xs sm:text-sm text-slate-700 font-medium">${opt}</span>
+                            </label>
+                        `).join('')}
+                    </div>
+                    <div id="q10-exp-${idx}" class="hidden mt-4 sm:ml-11 p-4 rounded-2xl text-xs sm:text-sm leading-relaxed"></div>
+                </div>
+            `).join('');
+            if (window.MathJax) MathJax.typesetPromise();
+        }
+
+        function updateQuizProgress() {
+            playSound('click');
+            let answered = 0;
+            for (let i = 0; i < quiz10Data.length; i++) {
+                if (document.querySelector(`input[name="q10-${i}"]:checked`)) answered++;
+            }
+            document.getElementById('quiz-progress-text').textContent = `Terjawab: ${answered} dari 10 soal`;
+        }
+
+        function gradeQuiz10() {
+            let correctCount = 0;
+            quiz10Data.forEach((item, idx) => {
+                const chosen = document.querySelector(`input[name="q10-${idx}"]:checked`);
+                const expBox = document.getElementById(`q10-exp-${idx}`);
+                expBox.classList.remove('hidden');
+
+                item.options.forEach((_, oIdx) => {
+                    const lbl = document.getElementById(`q10-lbl-${idx}-${oIdx}`);
+                    lbl.classList.remove('border-emerald-500', 'bg-emerald-50', 'border-rose-500', 'bg-rose-50');
+                });
+
+                const rightLbl = document.getElementById(`q10-lbl-${idx}-${item.ans}`);
+                rightLbl.classList.add('border-emerald-500', 'bg-emerald-50');
+
+                if (chosen && parseInt(chosen.value) === item.ans) {
+                    correctCount++;
+                    expBox.className = "mt-4 sm:ml-11 p-4 rounded-2xl text-xs sm:text-sm leading-relaxed bg-emerald-100 text-emerald-950 border-2 border-emerald-300";
+                    expBox.innerHTML = `<strong><i class="fa-solid fa-circle-check mr-1"></i> Benar! (Kunci: ${optionLetters[item.ans]})</strong><br>${item.exp}`;
+                } else {
+                    if (chosen) {
+                        const wrongLbl = document.getElementById(`q10-lbl-${idx}-${chosen.value}`);
+                        wrongLbl.classList.add('border-rose-500', 'bg-rose-50');
+                    }
+                    expBox.className = "mt-4 sm:ml-11 p-4 rounded-2xl text-xs sm:text-sm leading-relaxed bg-rose-100 text-rose-950 border-2 border-rose-300";
+                    expBox.innerHTML = `<strong><i class="fa-solid fa-circle-xmark mr-1"></i> Belum Tepat (Kunci: ${optionLetters[item.ans]})</strong><br>${item.exp}`;
+                }
+            });
+
+            const finalScore = correctCount * 10;
+            const badge = document.getElementById('quiz-final-score');
+            badge.classList.remove('hidden');
+            badge.textContent = `Nilai Akhir: ${finalScore} / 100`;
+
+            if (finalScore >= 70) playSound('success');
+            else playSound('error');
+
+            if (window.MathJax) MathJax.typesetPromise();
+            badge.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function resetQuiz10() {
+            playSound('click');
+            renderQuiz10();
+            document.getElementById('quiz-final-score').classList.add('hidden');
+            document.getElementById('quiz-progress-text').textContent = "Terjawab: 0 dari 10 soal";
+        }
+
+        // ===================================================================
+        // 6. LOOP ANIMASI UTAMA & INISIALISASI WINDOW ONLOAD
+        // ===================================================================
+        let lastTs = null;
+        function mainLoop(ts) {
+            if (!lastTs) lastTs = ts;
+            const dt = Math.min((ts - lastTs) / 1000, 0.05);
+            lastTs = ts;
+
+            updateThreeLab(dt);
+            drawGame1(dt);
+            drawGame2(dt);
+            drawGame3(dt);
+
+            requestAnimationFrame(mainLoop);
+        }
+
+        window.onload = function () {
+            initThreeLab();
+            newLevelGame1();
+            newLevelGame2();
+            renderQuiz10();
+            requestAnimationFrame(mainLoop);
+        };
+    </script>
+</body>
+</html>
